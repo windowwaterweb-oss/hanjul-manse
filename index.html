@@ -401,6 +401,43 @@
   .share-btn:active { filter: brightness(.95); }
   .share-done { margin-left: 8px; font-size: 12.5px; color: var(--ink-3); }
 
+  /* ── 친구한테 공유하기 (결과 화면 하단) · 토스트 ── */
+  .friend-share { margin-top: 14px; text-align: center; }
+  .friend-share-btn {
+    width: 100%;
+    min-height: 52px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: #fffdf8;
+    color: var(--accent);
+    font: inherit;
+    font-size: 15.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .friend-share-btn:active { filter: brightness(.96); }
+  .friend-share-btn:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+  .friend-share-note { margin: 7px 2px 0; font-size: 12px; color: var(--ink-3); }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #23201b;
+    color: #f7f1e6;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    text-align: center;
+    box-shadow: 0 10px 28px -10px rgba(35, 32, 27, .55);
+    z-index: 50;
+  }
+  .toast[hidden] { display: none; }
+
   /* ── notes ── */
   .notes { margin-top: 16px; padding: 0 18px; }
   .notes summary {
@@ -566,6 +603,11 @@
         <a id="cta-link" class="cta-btn" href="https://www.latpeed.com/products/yy6HK" target="_blank" rel="noopener"><span>2027년 내 사주 1년 계획표 받기</span><span class="cta-price">런칭 4,900원 (1/6까지) → 정가 9,900원 · 12쪽</span></a>
         <p class="cta-note">주문 마감 2027.01.28 23:59 — 1/29~2/22 해외 일정으로 휴업, 2/23 재개 · 받은 뒤 7일 내 입력·계산 오류는 1회 무료 수정</p>
       </div>
+
+      <div class="friend-share">
+        <button type="button" class="friend-share-btn" id="share-friend">친구한테 공유하기</button>
+        <p class="friend-share-note">생년월일 · 시간 · 성별 없이, 2027 한 줄 키워드만 보내요.</p>
+      </div>
     </section>
 
     <details class="notes">
@@ -591,6 +633,8 @@
 
   <footer>한 줄 만세력 · 무료 맛보기 프로토타입 v0.2 · 2026.12</footer>
 </div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
 (function () {
@@ -988,33 +1032,112 @@
     SIN_2027: SIN_2027
   };
 
-  /* 공유 카드 문구 복사 (실패해도 화면의 문구를 직접 선택해 복사할 수 있음) */
+  /* ───────────────────────── 5. 공유 · UTM ───────────────────────── */
+
+  /* 클립보드 복사 (실패해도 화면의 문구를 직접 선택해 복사할 수 있음) */
+  function copyToClipboard(text) {
+    function legacyCopy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) { return false; }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(
+          function () { return true; },
+          function () { return legacyCopy(); }
+        );
+      }
+    } catch (e) { /* 아래 legacyCopy로 */ }
+    return Promise.resolve(legacyCopy());
+  }
+
+  /* 공유 카드 문구 복사 */
   var shareBtn = el('share-copy');
   if (shareBtn) {
     shareBtn.addEventListener('click', function () {
       var text = el('share-text').textContent;
       var done = el('share-done');
       function show(okMsg) { done.textContent = okMsg; done.hidden = false; }
-      function legacyCopy() {
-        try {
-          var ta = document.createElement('textarea');
-          ta.value = text; ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
-          document.body.appendChild(ta); ta.focus(); ta.select();
-          var ok = document.execCommand('copy');
-          document.body.removeChild(ta);
-          return ok;
-        } catch (e) { return false; }
-      }
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () { show('복사됐어요'); }, function () { show(legacyCopy() ? '복사됐어요' : '문구를 길게 눌러 복사해 주세요'); });
-        } else {
-          show(legacyCopy() ? '복사됐어요' : '문구를 길게 눌러 복사해 주세요');
-        }
-      } catch (e) { show('문구를 길게 눌러 복사해 주세요'); }
+      copyToClipboard(text).then(function (ok) { show(ok ? '복사됐어요' : '문구를 길게 눌러 복사해 주세요'); },
+        function () { show('문구를 길게 눌러 복사해 주세요'); });
     });
   }
+
+  /* UTM 패스스루 — 맛보기 URL로 들어온 utm_* 쿼리를 래피드 결제 버튼에 그대로 붙인다 */
+  var CTA_BASE = 'https://www.latpeed.com/products/yy6HK';
+  var SHARE_BASE = 'https://windowwaterweb-oss.github.io/hanjul-manse/';
+  function getUtmQuery() {
+    var search = (typeof location !== 'undefined' && location.search) ? location.search : '';
+    if (search.charAt(0) === '?') search = search.slice(1);
+    if (!search) return '';
+    var src = new URLSearchParams(search);
+    var out = new URLSearchParams();
+    src.forEach(function (v, k) { if (/^utm_/i.test(k) && v) out.append(k, v); });
+    return out.toString();
+  }
+  function applyUtmToCta() {
+    var cta = el('cta-link');
+    if (!cta) return;
+    var qs = getUtmQuery();
+    cta.href = CTA_BASE + (qs ? '?' + qs : '');
+  }
+  applyUtmToCta();
+
+  /* 친구한테 공유하기 — 개인정보 0건(2027 한 줄 키워드 + 링크만).
+     모바일 navigator.share 우선 → 미지원/실패 시 링크·한 줄 훅 클립보드 복사 + 토스트 */
+  function sharePageUrl() {
+    if (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')) {
+      return location.origin + location.pathname;
+    }
+    return SHARE_BASE;
+  }
+  var toastEl = el('toast');
+  var toastTimer = null;
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3600);
+  }
+  var friendBtn = el('share-friend');
+  if (friendBtn) {
+    friendBtn.addEventListener('click', function () {
+      var hook = el('share-text').textContent;
+      var url = sharePageUrl();
+      var payload = { title: '2027 정미년 내 사주 3줄 맛보기 — 한 줄 만세력', text: hook, url: url };
+      function fallbackCopy() {
+        copyToClipboard(hook + '\n' + url).then(function (ok) {
+          showToast(ok ? '복사됐어요! 카톡이나 단톡방에 붙여 넣으세요' : '길게 눌러 복사해 주세요: ' + url);
+        }, function () {
+          showToast('길게 눌러 복사해 주세요: ' + url);
+        });
+      }
+      if (navigator.share) {
+        var p;
+        try { p = navigator.share(payload); } catch (e) { fallbackCopy(); return; }
+        if (p && typeof p.then === 'function') {
+          p.then(function () { /* 공유 시트 열림 */ }, function (err) {
+            if (err && err.name === 'AbortError') return; /* 사용자가 닫음 */
+            fallbackCopy();
+          });
+        }
+      } else {
+        fallbackCopy();
+      }
+    });
+  }
+
+  /* 테스트용 노출 */
+  window.SajuCalc.UTM_CTA_BASE = CTA_BASE;
+  window.SajuCalc.getUtmQuery = getUtmQuery;
 })();
 </script>
 </body>
