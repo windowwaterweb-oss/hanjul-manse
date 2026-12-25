@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4efe6">
 <meta name="description" content="생년월일시로 보는 2027 정미년 사주 무료 맛보기 — 기본 간지·오행 분포·일간 성향과 2027 정미년 내 일간의 한 줄 키워드까지.">
+<!-- OG · 공유 카드 (2027-12-26) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="한줄만세력">
+<meta property="og:title" content="2027년, 내 사주 1년 계획표 — 30초 무료 맛보기">
+<meta property="og:description" content="생년월일만 넣으면 내 태어난 날 3줄 + 2027 한 줄이 무료로 나와요. 12개월 재미로 보는 '대박 나는 달·버티는 달·엎어지는 달'은 12쪽 계획표에서.">
+<meta property="og:url" content="https://windowwaterweb-oss.github.io/hanjul-manse/">
+<meta property="og:image" content="https://windowwaterweb-oss.github.io/hanjul-manse/og-2027.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="2027년, 너는 대박? 엎어짐? — 내 2027 한 줄 무료로 30초 확인">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="2027년, 내 사주 1년 계획표 — 30초 무료 맛보기">
+<meta name="twitter:description" content="생년월일만 넣으면 내 태어난 날 3줄 + 2027 한 줄이 무료로 나와요. 12개월 재미로 보는 '대박 나는 달·버티는 달·엎어지는 달'은 12쪽 계획표에서.">
+<meta name="twitter:image" content="https://windowwaterweb-oss.github.io/hanjul-manse/og-2027.png">
 <title>한 줄 만세력 — 2027 정미년 사주 3줄 맛보기 + 2027 키워드</title>
 <style>
   :root {
@@ -304,6 +318,7 @@
   .cta-btn .cta-price { font-size: 12.5px; font-weight: 600; opacity: .88; }
   .cta-btn:active { filter: brightness(.94); }
   .cta-note { margin: 10px 2px 0 !important; font-size: 12px !important; color: #a79c89 !important; }
+  .trust-line { margin: 8px 2px 0 !important; font-size: 11.5px !important; color: #c9bfae !important; line-height: 1.5 !important; letter-spacing: .005em; }
 
   /* ── v2: 2027 키워드 · 잠금 미리보기 · 공유 카드 ── */
   .kw-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 8px; }
@@ -601,6 +616,7 @@
         <h3>대박 나는 달 · 버티는 달 · 엎어지는 달, 12개월을 딱 찍어드려요</h3>
         <p>12개월을 대박 나는 달 · 버티는 달 · 엎어지는 달로 나눠, 달마다 '하지 말아야 할 선택 3가지' · 고민 1개 집중 시나리오 · 해석 근거와 계산 한계까지 정리해 PDF로 보내 드려요.</p>
         <a id="cta-link" class="cta-btn" href="https://www.latpeed.com/products/yy6HK" target="_blank" rel="noopener"><span>2027년 내 사주 1년 계획표 받기</span><span class="cta-price">런칭 4,900원 (1/6까지) → 정가 9,900원 · 12쪽</span></a>
+        <p class="trust-line" id="trust-line">재미로 보는 참고용 · 개인정보 저장 없음 · 계산 교차 확인 600건(보장 아님)</p>
         <p class="cta-note">주문 마감 2027.01.28 23:59 — 1/29~2/22 해외 일정으로 휴업, 2/23 재개 · 받은 뒤 7일 내 입력·계산 오류는 1회 무료 수정</p>
       </div>
 
@@ -1010,7 +1026,7 @@
     el('kw-basis').innerHTML = '근거: 2027 천간 <b>丁(정화·음화)</b> × 내 일간 <b>' + STEMS[ds] + STEM_OHANG[ds] + '(' + STEM_HANJA[ds] + OHANG_HANJA[STEM_OHANG[ds]] + ')</b> → ' + k.rel + ' = <b>' + k.sin + '</b> (십신 규칙으로 코드가 계산)';
 
     /* 공유 카드 문구 — 개인 식별 정보 없이 키워드 한 줄만 */
-    el('share-text').textContent = '2027 정미년 · 내 일간 ' + STEMS[ds] + STEM_OHANG[ds] + "의 키워드는 '" + k.keyword + "'. (한 줄 만세력 무료 맛보기)";
+    el('share-text').textContent = '2027 정미년 · 내 일간 ' + STEMS[ds] + STEM_OHANG[ds] + "의 키워드는 '" + k.keyword + "'. (한 줄 만세력 무료 맛보기) 너는 뭐 나와?";
     el('share-done').hidden = true;
 
     card.hidden = false;
@@ -1092,11 +1108,23 @@
 
   /* 친구한테 공유하기 — 개인정보 0건(2027 한 줄 키워드 + 링크만).
      모바일 navigator.share 우선 → 미지원/실패 시 링크·한 줄 훅 클립보드 복사 + 토스트 */
+  /* 공유 링크에는 utm_source=share&utm_medium=card 를 자동으로 붙이고,
+     들어온 다른 utm_* (campaign·content·term 등)는 그대로 살려서 패스스루한다. */
   function sharePageUrl() {
-    if (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')) {
-      return location.origin + location.pathname;
-    }
-    return SHARE_BASE;
+    var base = (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:'))
+      ? location.origin + location.pathname
+      : SHARE_BASE;
+    var src = new URLSearchParams((typeof location !== 'undefined' && location.search) ? location.search.replace(/^\?/, '') : '');
+    var out = new URLSearchParams();
+    out.set('utm_source', 'share');
+    out.set('utm_medium', 'card');
+    src.forEach(function (v, k) {
+      if (!v || !/^utm_/i.test(k)) return;
+      var lk = k.toLowerCase();
+      if (lk === 'utm_source' || lk === 'utm_medium') return;
+      if (!out.has(k)) out.append(k, v);
+    });
+    return base + '?' + out.toString();
   }
   var toastEl = el('toast');
   var toastTimer = null;
